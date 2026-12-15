@@ -48,7 +48,7 @@ picked up within ~2s, no restart needed.
 ## Running
 
 ```bash
-just run              # port 8080, config from ~/.config/bunnylol/config.json
+just run              # port 8080, config from $BUNNYLOL_CONFIG or ~/.config/bunnylol/config.json
 just run -port 9000   # custom port
 just test             # run tests
 just check            # go vet
@@ -61,12 +61,24 @@ Or directly:
 go run main.go -port 8080 -config ./config.json
 ```
 
+The server listens on every interface unless `-host` names one, such as `-host 127.0.0.1` for loopback only.
+
+### On a Mac, from login
+
+```bash
+just install          # build, then serve http://localhost:8484 from login
+just install 9000     # on another port
+just uninstall        # stop it and remove the agent
+```
+
+`just install` loads a launch agent (`launchd.plist`, installed as `~/Library/LaunchAgents/io.github.junzh0u.bunnylol.plist`) that runs this checkout's build on `127.0.0.1`, restarts it whenever it exits, and logs to `~/Library/Logs/bunnylol.log`. It serves the file `$BUNNYLOL_CONFIG` names at install time, else `~/.config/bunnylol/config.json`, and edits to it still hot-reload. Rerun it after pulling or moving the checkout.
+
 ### As your browser search engine
 
-Add a custom search engine pointing at:
+Add a custom search engine pointing at the server, here the launch agent's default port:
 
 ```
-http://localhost:8080/?q=%s
+http://localhost:8484/?q=%s
 ```
 
 ## Deployment

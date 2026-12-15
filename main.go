@@ -5,10 +5,12 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -135,6 +137,7 @@ func makeHandler(configPtr *atomic.Pointer[Config]) http.HandlerFunc {
 }
 
 func main() {
+	host := flag.String("host", "", "Address to listen on, such as 127.0.0.1 (default: all interfaces)")
 	port := flag.Int("port", 8080, "Port to listen on")
 	defaultConfig := "./config.json"
 	if env := os.Getenv("BUNNYLOL_CONFIG"); env != "" {
@@ -156,7 +159,8 @@ func main() {
 
 	http.HandleFunc("/", makeHandler(&configPtr))
 
-	slog.Info("Server started", "port", *port)
-	err = http.ListenAndServe(fmt.Sprintf(":%d", *port), nil)
+	addr := net.JoinHostPort(*host, strconv.Itoa(*port))
+	slog.Info("Server started", "addr", addr)
+	err = http.ListenAndServe(addr, nil)
 	slog.Error("Server stopped", "error", err)
 }

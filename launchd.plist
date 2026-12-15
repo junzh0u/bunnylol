@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The macOS launch agent `just install` fills in (@DIR@: this checkout,
+     @PORT@: the port, @CONFIG@: the config file, @HOME@: your home) and
+     loads: this checkout's build, started at login and restarted whenever it
+     exits, listening on localhost only. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.junzh0u.bunnylol</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@DIR@/bunnylol</string>
+		<string>-host</string>
+		<string>127.0.0.1</string>
+		<string>-port</string>
+		<string>@PORT@</string>
+		<string>-config</string>
+		<string>@CONFIG@</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>@HOME@/Library/Logs/bunnylol.log</string>
+	<key>StandardErrorPath</key>
+	<string>@HOME@/Library/Logs/bunnylol.log</string>
+</dict>
+</plist>
