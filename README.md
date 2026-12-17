@@ -17,7 +17,7 @@ and issues a `307` redirect. A query resolves in this order:
 2. **First token matches a keyword** (case-insensitive):
    - with more text → the keyword's URL, `%s` replaced by the rest of the query.
    - keyword alone → that site's root (e.g. `yt` → `https://youtube.com`).
-3. **Full query matches a regex** (patterns tried in order) → that route's URL.
+3. **Full query matches a regex** (patterns tried in order) → that route's URL, its capture groups filled in.
 4. **No match** → the `Default` URL, with the whole query substituted in.
 
 The `%s` placeholder is URL-encoded before substitution.
@@ -43,7 +43,7 @@ picked up within ~2s, no restart needed.
 
 - **`Default`** — fallback URL template with a `%s` placeholder (required).
 - **`Keywords`** — map of prefix keyword → URL template.
-- **`Regexes`** — ordered list of `{ "pattern", "url" }` routes, tried on the whole query. Patterns are Go (RE2) syntax and match anywhere in it unless anchored: wrap one in `^…$` to match the whole query, and start it with `(?i)` to ignore case. The first match wins and gets the whole query.
+- **`Regexes`** — ordered list of `{ "pattern", "url" }` routes, tried on the whole query. Patterns are Go (RE2) syntax and match anywhere in it unless anchored: wrap one in `^…$` to match the whole query, and start it with `(?i)` to ignore case. The first match wins and gets the whole query. Its URL can also place the pattern's capture groups: `$1` or `${name}` becomes the text that group matched, escaped as one path segment, so `{ "pattern": "^(?P<repo>[\\w.-]+)#(?P<n>\\d+)$", "url": "https://github.com/octo/${repo}/pull/${n}" }` sends `api#42` to that pull request.
 
 ## Running
 

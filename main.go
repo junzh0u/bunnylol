@@ -117,12 +117,32 @@ func matchEngine(q string, config *Config) (string, string) {
 		return root, ""
 	}
 	for _, route := range config.Regexes {
-		if route.compiled.MatchString(q) {
+		if match := route.compiled.FindStringSubmatchIndex(q); match != nil {
 			slog.Info("MATCH", "regex", route.Pattern, "q", q)
-			return route.URL, q
+			return expandGroups(route, q, match), q
 		}
 	}
 	return config.Default, q
+}
+
+// groupRef finds a capture group placeholder, $1 or ${name}, in a route's URL.
+var groupRef = regexp.MustCompile(`\$(?:\d+|\{\w+\})`)
+
+// expandGroups fills a regex route's group placeholders with the text those
+// groups matched in the query, each escaped as one path segment. A group the
+// pattern lacks, or one that matched nothing, leaves its placeholder empty.
+func expandGroups(route RegexRoute, q string, match []int) string {
+	return groupRef.ReplaceAllStringFunc(route.URL, func(ref string) string {
+		name := strings.Trim(ref[1:], "{}")
+		i, err := strconv.Atoi(name)
+		if err != nil {
+			i = route.compiled.SubexpIndex(name)
+		}
+		if i < 0 || 2*i+1 >= len(match) || match[2*i] < 0 {
+			return ""
+		}
+		return url.PathEscape(q[match[2*i]:match[2*i+1]])
+	})
 }
 
 func makeHandler(configPtr *atomic.Pointer[Config]) http.HandlerFunc {

@@ -86,6 +86,44 @@ func TestHandlerRedirects(t *testing.T) {
 	}
 }
 
+func TestRegexCaptureGroups(t *testing.T) {
+	config := Config{
+		Default: "https://google.com/search?q=%s",
+		Regexes: []RegexRoute{
+			{Pattern: `(?i)^mp:(?P<repo>[\w.-]+)#(?P<n>\d+)$`, URL: "https://github.com/linkedin-multiproduct/${repo}/pull/${n}"},
+			{Pattern: `^(\w+)!(\d+)$`, URL: "https://example.com/$1/$2?q=%s"},
+			{Pattern: `^see (.+)$`, URL: "https://example.com/$1"},
+			{Pattern: `^x(\d)?$`, URL: "https://example.com/n$1${nope}"},
+		},
+	}
+	compileRegexes(&config)
+
+	var configPtr atomic.Pointer[Config]
+	configPtr.Store(&config)
+	handler := makeHandler(&configPtr)
+
+	tests := []struct {
+		query string
+		want  string
+	}{
+		{"mp:indis-registry-observer#937", "https://github.com/linkedin-multiproduct/indis-registry-observer/pull/937"},
+		{"ab!12", "https://example.com/ab/12?q=ab%2112"},
+		{"see a/b c", "https://example.com/a%2Fb%20c"},
+		{"x", "https://example.com/n"},
+	}
+
+	for _, tt := range tests {
+		req := httptest.NewRequest("GET", "/?q="+url.QueryEscape(tt.query), nil)
+		w := httptest.NewRecorder()
+
+		handler(w, req)
+
+		if got := w.Result().Header.Get("Location"); got != tt.want {
+			t.Errorf("Redirect for %q = %q; want %q", tt.query, got, tt.want)
+		}
+	}
+}
+
 func TestCompileRegexes(t *testing.T) {
 	config := Config{
 		Regexes: []RegexRoute{
